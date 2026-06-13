@@ -260,11 +260,7 @@ if uploaded_file is not None:
             
             with col_conclusion1:
                 st.success(f"### ✅ Model Terbaik: {best_model}")
-                st.write(f"Model **{best_model}** menunjukkan performa terbaik dengan:")
-                st.write(f"- **Akurasi:** {best_accuracy*100:.2f}%")
-                st.write(f"- **Presisi:** {(prec_knn if 'KNN' in best_model else prec_ann)*100:.2f}%")
-                st.write(f"- **Recall:** {(rec_knn if 'KNN' in best_model else rec_ann)*100:.2f}%")
-                st.write(f"- **F1-Score:** {(f1_knn if 'KNN' in best_model else f1_ann)*100:.2f}%")
+                st.write(f"Model **{best_model}** menunjukkan kinerja terbaik")
             
             with col_conclusion2:
                 st.info(f"### 📊 Perbandingan dengan {second_model}")
