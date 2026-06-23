@@ -6,29 +6,28 @@ import seaborn as sns
 import os
 import random
 
-# Library Preprocessing & Evaluasi (Scikit-Learn)
+# Library Preprocessing & Evaluasi 
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 
-# Library Deep Learning (TensorFlow Keras)
+# Library TensorFlow Keras
 import tensorflow as tf
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Dense, Input
-from tensorflow.keras.optimizers import Adam
+from tensorflow.keras.optimizers import Adam 
 
-# --- Konfigurasi Awal Halaman Dashboard ---
+# Konfigurasi Awal Halaman Dashboard 
 st.set_page_config(page_title="Smart Sprinkler Kangkung", layout="wide")
 
 st.title("🌱 Komparasi Machine Learning: ANN vs KNN")
 st.subheader("Klasifikasi Status Pompa Penyiraman Tanaman Ipomoea reptans Poir.")
 
-# --- SIDEBAR: MANAJEMEN DATA & CONTROL ---
+#  SIDEBAR: MANAJEMEN DATA & CONTROL 
 st.sidebar.header("📁 Manajemen Dataset")
 uploaded_file = st.sidebar.file_uploader("Unggah file csv", type=["csv"])
 
-# --- Fungsi untuk Menetapkan Seed agar Reproduksibel (Sesuai Colab) ---
 def set_reproducibility_seeds(seed_value=42):
     os.environ['PYTHONHASHSEED'] = str(seed_value)
     random.seed(seed_value)
@@ -38,17 +37,14 @@ def set_reproducibility_seeds(seed_value=42):
 required_columns = {'soil_moisture', 'temperature', 'air_humidity', 'pump_data'}
 
 if uploaded_file is not None:
-    # Memanggil penetapan seed sebelum proses modeling
     set_reproducibility_seeds(42)
     
-    # 1. Membaca Data dengan pemisah Semicolon (;)
     try:
         df = pd.read_csv(uploaded_file, sep=';')
     except Exception:
         st.sidebar.error("Gagal membaca file CSV. Pastikan file Anda menggunakan pemisah ';' atau format CSV yang valid.")
         st.stop()
     
-    # 2. Standarisasi nama kolom menjadi lowercase & underscore
     df.columns = df.columns.str.lower().str.replace(" ", "_")
     
     if not required_columns.issubset(set(df.columns)):
@@ -56,26 +52,22 @@ if uploaded_file is not None:
         st.sidebar.error(f"Kolom yang dibutuhkan tidak ditemukan: {', '.join(sorted(missing))}.")
         st.stop()
     
-    # Simpan statistik sebelum pembersihan untuk info dashboard
     total_awal = len(df)
     
-    # 3. Prapemrosesan Angka (Sesuai Persis dengan Skrip Google Colab Anda)
-    # Menghapus titik teks dan langsung mengubahnya menjadi format angka numerik
+    # 3. Prapemrosesan Angka
     df['soil_moisture'] = pd.to_numeric(df['soil_moisture'].astype(str).str.replace('.', '', regex=False), errors='coerce')
     df['temperature'] = pd.to_numeric(df['temperature'].astype(str).str.replace('.', '', regex=False), errors='coerce')
     df['air_humidity'] = pd.to_numeric(df['air_humidity'].astype(str).str.replace('.', '', regex=False), errors='coerce')
     
-    # 4. Pembersihan Data Hilang (Missing Value) & Duplikasi (Sesuai Skrip Colab)
     df.dropna(inplace=True)
     df.drop_duplicates(inplace=True)
     total_akhir = len(df)
 
-    # Proteksi berlapis jika data kosong agar tidak memicu error internal kembar
     if total_akhir == 0:
         st.error("❌ **Error Utama:** Data kosong setelah dibersihkan. Pastikan file yang Anda masukkan adalah berkas CSV asli yang belum dimodifikasi oleh software Excel luar.")
         st.stop()
 
-    # ==================== TAMPILAN UTAMA: EKSPLORASI DATA ====================
+    # TAMPILAN UTAMA
     st.header("📊 Analisis Eksplorasi Data & Sensor")
     
     col_preview, col_metrics = st.columns([4, 3])
@@ -91,32 +83,23 @@ if uploaded_file is not None:
         st.write(f"- **Fitur Input (X):** `soil_moisture`, `temperature`, `air_humidity`")
         st.write(f"- **Target Label (Y):** `pump_data` (0: Pompa Mati, 1: Pompa Menyala)")
 
-    # Grafik Visualisasi EDA
+    # Grafik Visualisasi
     st.markdown("---")
-    col_graph1, col_graph2 = st.columns(2)
-    with col_graph1:
-        st.write("### 📉 Distribusi Kelas Status Pompa")
-        fig_pump, ax_pump = plt.subplots(figsize=(6, 3.5))
-        sns.countplot(x='pump_data', data=df, ax=ax_pump, palette='Set2')
-        ax_pump.set_xticklabels(['Mati (0)', 'Siram (1)'])
-        ax_pump.set_ylabel("Jumlah Baris")
-        st.pyplot(fig_pump)
-        
-    with col_graph2:
-        st.write("### 🌡️ Peta Korelasi Matriks Sensor")
-        fig_corr, ax_corr = plt.subplots(figsize=(6, 3.5))
-        sns.heatmap(df.corr(), annot=True, cmap='coolwarm', fmt='.2f', ax=ax_corr)
-        st.pyplot(fig_corr)
 
-    # ==================== PERSIAPAN DAN PEMBAGIAN DATASET ====================
+    st.write("### 📉 Distribusi Kelas Status Pompa")
+    fig_pump, ax_pump = plt.subplots(figsize=(6, 3.5))
+    sns.countplot(x='pump_data', data=df, ax=ax_pump, palette='Set2')
+    ax_pump.set_xticklabels(['Mati (0)', 'Siram (1)'])
+    ax_pump.set_ylabel("Jumlah Baris")
+    st.pyplot(fig_pump)
+
+    # PERSIAPAN DAN PEMBAGIAN DATASET 
     X = df[['soil_moisture', 'temperature', 'air_humidity']]
     y = df['pump_data']
     
-    # Normalisasi Menggunakan MinMaxScaler (Sesuai Colab)
     scaler = MinMaxScaler()
     X_scaled = scaler.fit_transform(X)
     
-    # Split Data Uji 20% & Latih 80% dengan Random State 42 (Sesuai Colab)
     X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, random_state=42)
 
     # Tombol Aksi di Sidebar
@@ -131,7 +114,7 @@ if uploaded_file is not None:
     if run_button:
         with st.spinner("Sedang melatih model KNN & ANN TensorFlow. Silakan tunggu beberapa detik..."):
             
-            # ==================== 1. MODEL KNN (Sesuai Parameter Colab) ====================
+            #  1. MODEL KNN
             knn_model = KNeighborsClassifier(n_neighbors=20, weights='distance')
             knn_model.fit(X_train, y_train)
             y_pred_knn = knn_model.predict(X_test)
@@ -142,7 +125,7 @@ if uploaded_file is not None:
             rec_knn = recall_score(y_test, y_pred_knn, zero_division=0)
             f1_knn = f1_score(y_test, y_pred_knn, zero_division=0)
             
-            # ==================== 2. MODEL ANN TENSORFLOW (Sesuai Struktur Colab) ====================
+            #  2. MODEL ANN TENSORFLOW
             def create_ann_model():
                 model = Sequential([
                     Input(shape=(3,)),
@@ -176,7 +159,7 @@ if uploaded_file is not None:
             rec_ann = recall_score(y_test, y_pred_ann, zero_division=0)
             f1_ann = f1_score(y_test, y_pred_ann, zero_division=0)
             
-            # ==================== TAMPILAN EVALUASI PERFORMA ====================
+            # TAMPILAN EVALUASI PERFORMA 
             st.write("---")
             st.header("📉 Hasil Analisis & Perbandingan Kinerja Model")
             
@@ -212,7 +195,7 @@ if uploaded_file is not None:
                 ax_bar.grid(True, linestyle='--', alpha=0.5)
                 st.pyplot(fig_bar)
                 
-            # ==================== VISUALISASI CONFUSION MATRIX ====================
+            #  VISUALISASI CONFUSION MATRIX 
             st.write("---")
             st.write("### 🧩 Visualisasi Confusion Matrix")
             col_cm_knn, col_cm_ann = st.columns(2)
@@ -241,7 +224,7 @@ if uploaded_file is not None:
                 ax_cm_ann.set_ylabel("Actual")
                 st.pyplot(fig_cm_ann)
             
-            # ==================== KESIMPULAN & REKOMENDASI ====================
+            #  KESIMPULAN & REKOMENDASI 
             st.write("---")
             st.header("💡 Kesimpulan & Rekomendasi")
             
